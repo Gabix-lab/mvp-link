@@ -1,0 +1,17 @@
+# Alapértelmezés: szöveges fájlok normalizálása, checkoutnál a platform szerinti sorvég.
+* text=auto
+
+# Unix shell-szkript maradjon LF (a shebang miatt) Windows-on is.
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Windows batch maradjon CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binárisok.
+*.jar binary
+*.so binary
+*.exe binary
+*.png binary
+*.jpg binary

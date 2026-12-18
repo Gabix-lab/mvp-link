@@ -1,0 +1,23 @@
+[package]
+name = "mvp-link-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "MVP Link shared primitives: protocol types, OTP/session auth, ephemeral TLS and safe filesystem I/O"
+
+[dependencies]
+if-addrs.workspace = true
+rand.workspace = true
+rcgen.workspace = true
+rustls.workspace = true
+rustls-pki-types.workspace = true
+serde.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true

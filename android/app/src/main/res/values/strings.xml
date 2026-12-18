@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MVP Link</string>
+    <string name="notification_channel_name">MVP Link elérhetőség</string>
+    <string name="notification_channel_description">Az MVP Link szerver állapota és a párosító kód</string>
+</resources>

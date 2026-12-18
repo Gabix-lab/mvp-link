@@ -1,0 +1,23 @@
+[package]
+name = "mvp-link-mobile-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "Panic-safe C ABI and JNI bridge that embeds the MVP Link server into the Android app"
+
+[lib]
+name = "mvp_link_mobile_ffi"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni.workspace = true
+mvp-link-server.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

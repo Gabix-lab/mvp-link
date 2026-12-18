@@ -1,0 +1,26 @@
+[package]
+name = "mvp-link-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "MVP Link embeddable LAN-only TLS server (axum + rustls + mDNS)"
+
+[dependencies]
+axum.workspace = true
+futures-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+mdns-sd.workspace = true
+mvp-link-core.workspace = true
+percent-encoding.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-rustls.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

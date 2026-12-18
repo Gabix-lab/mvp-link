@@ -1,0 +1,15 @@
+# Rust build kimenet
+/target/
+
+# Kész asztali futtatható (a release buildből másolva; nem verziózott bináris)
+/dist/
+*.exe
+*.pdb
+
+# Android / Gradle (a részletek az android/.gitignore-ban)
+android/local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
