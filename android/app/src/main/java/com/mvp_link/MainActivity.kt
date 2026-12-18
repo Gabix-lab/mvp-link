@@ -74,11 +74,21 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_PICK_FOLDER && resultCode == RESULT_OK) {
-            val path = data?.getStringExtra(FolderPickerActivity.EXTRA_RESULT_PATH) ?: return
-            sharedDir = path
-            LinkService.setSharedDir(this, path)
-            sharedDirView.text = path
+        if (requestCode == REQUEST_PICK_FOLDER) {
+            val path = if (resultCode == RESULT_OK) {
+                data?.getStringExtra(FolderPickerActivity.EXTRA_RESULT_PATH)
+            } else {
+                null
+            }
+            if (!path.isNullOrBlank()) {
+                sharedDir = path
+                LinkService.setSharedDir(this, path)
+            } else {
+                // Visszavonásnál is frissítjük: a választóban törölt mappa
+                // helyett ilyenkor az alapértelmezett mappára esünk vissza.
+                sharedDir = LinkService.sharedDir(this)
+            }
+            sharedDirView.text = sharedDir
         }
     }
 

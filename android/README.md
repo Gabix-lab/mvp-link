@@ -242,6 +242,13 @@ hívást az objektum inicializálásakor végzi.
   `mvp_link_prefs` SharedPreferences-ben (`shared_dir`) mentődik, és az app
   újraindítása után is megmarad; ha a kiválasztott mappa később megszűnik, a
   szerver és a felület automatikusan az alapértelmezett mappára esik vissza.
+  A választóban az aktuális mappába a „＋ Új mappa” gombbal új mappa hozható
+  létre (névbekérő párbeszéddel; üres név, ponttal kezdődő név, `/` vagy `\`
+  jel, illetve már létező név elutasítva magyar üzenettel). Az alkönyvtárak
+  sorában a piros „Törlés” gomb – megerősítő kérdés után – az egész mappát a
+  tartalmával együtt törli (a kérdés jelzi, ha a mappa nem üres, és ha épp a
+  megosztott mappát törölnéd). Ha a megosztott mappát a választóban törlöd, a
+  főképernyő és a szerver az alapértelmezett mappára esik vissza.
   A mappaválasztó csak kikapcsolt elérhetőség mellett használható (futás közben
   a gomb letiltott). A Rust szerver **valódi fájlrendszer-útvonalat** vár,
   ezért a választó nem SAF-fát (`content://` URI-t) használ, hanem
@@ -387,6 +394,10 @@ lejárna, a telefonon az „Új kód” gombra koppintva újat kell kérni.
   lefuttatott smoke teszt (`files` fázis) zöld lett, és a szerver által
   létrehozott `smoke-<pid>` mappa a kiválasztott mappában jelent meg. A
   kiválasztott mappa törlése után az app az alapértelmezett `MVP-Link` mappára
-  állt vissza. Fizikai készüléken (Redmi 9C / MIUI) az `armeabi-v7a` APK
+  állt vissza. Ugyanitt a „＋ Új mappa” létrehozott egy `Teszt` mappát (a
+  sor megjelent), a már létező név elutasítva („Már létezik ilyen nevű mappa.”,
+  a párbeszéd nyitva maradt), a „Törlés” megerősítő kérdés után törölte a
+  `Teszt` mappát, illetve egy nem üres mappát (`Documents/DelTest`, benne
+  alkönyvtárral és fájllal) is a teljes tartalmával együtt. Fizikai készüléken (Redmi 9C / MIUI) az `armeabi-v7a` APK
   telepítve van, a mappaválasztó ottani kézi végigpróbálása a felhasználóra vár
   (a MIUI az `adb shell input` koppintásokat blokkolja).

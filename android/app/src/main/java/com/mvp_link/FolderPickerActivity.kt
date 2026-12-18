@@ -2,6 +2,7 @@ package com.mvp_link
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -13,16 +14,21 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.text.InputFilter
+import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import java.io.File
 
 /**
@@ -33,6 +39,10 @@ import java.io.File
  * kiválasztott mappa abszolút útvonalát adja vissza a [MainActivity]-nek.
  * (A SAF fa-választó `content://` URI-t adna, amit a Rust szerver nem tud
  * olvasni.)
+ *
+ * A választón belül az aktuális mappában új mappa hozható létre
+ * („Új mappa”), és az alkönyvtárak soronkénti „Törlés” gombjával – megerősítő
+ * kérdés után – mappa törölhető (a tartalmával együtt).
  *
  * Android 11+ (API 30) alatt a belső tárhely tetszőleges mappájához a
  * „Minden fájlhoz hozzáférés” (`MANAGE_EXTERNAL_STORAGE`) engedély kell; a
@@ -148,6 +158,13 @@ class FolderPickerActivity : Activity() {
             weighted(),
         )
         root.addView(navRow2, matchWidth())
+        root.addView(vSpace(8))
+
+        // Új mappa létrehozása az aktuális mappában.
+        root.addView(
+            button("＋  Új mappa", COLOR_CARD_HOVER, COLOR_TEXT) { createFolder() },
+            matchWidth(),
+        )
         root.addView(vSpace(10))
 
         // Almappák listája (görgethető, a maradék helyet kitölti).
@@ -233,6 +250,19 @@ class FolderPickerActivity : Activity() {
             ellipsize = TextUtils.TruncateAt.END
         }
         row.addView(name, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        val delete = Button(this).apply {
+            text = "Törlés"
+            textSize = 12f
+            isAllCaps = false
+            setTextColor(COLOR_DANGER)
+            backgroundTintList = ColorStateList.valueOf(COLOR_DANGER_BG)
+            minHeight = dp(36)
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(10), 0, dp(10), 0)
+            setOnClickListener { confirmDelete(dir) }
+        }
+        row.addView(delete)
         val arrow = TextView(this).apply {
             text = "›"
             textSize = 20f
@@ -245,6 +275,113 @@ class FolderPickerActivity : Activity() {
             LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(6) },
         )
     }
+
+    // --- Mappák létrehozása és törlése ----------------------------------------
+
+    /** Új mappa létrehozása az aktuális mappában, névbekérő párbeszéddel. */
+    private fun createFolder() {
+        val input = EditText(this).apply {
+            hint = "Mappa neve"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            filters = arrayOf(InputFilter.LengthFilter(MAX_NAME_LENGTH))
+            setSingleLine(true)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Új mappa")
+            .setMessage("Létrehozás itt: ${current.absolutePath}")
+            .setView(input)
+            .setPositiveButton("Létrehozás", null)
+            .setNegativeButton("Mégse", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val name = input.text.toString().trim()
+                val error = validateFolderName(name)
+                if (error != null) {
+                    Toast.makeText(this, error, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val target = File(current, name)
+                val ok = try {
+                    target.mkdir()
+                } catch (e: SecurityException) {
+                    false
+                }
+                if (ok) {
+                    dialog.dismiss()
+                    refresh()
+                    Toast.makeText(this, "Mappa létrehozva: $name", Toast.LENGTH_SHORT).show()
+                } else {
+                    val reason = if (target.exists()) {
+                        "Már létezik ilyen nevű mappa."
+                    } else {
+                        "Nem sikerült létrehozni a mappát (nincs írási engedély)."
+                    }
+                    Toast.makeText(this, reason, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dialog.show()
+        input.requestFocus()
+    }
+
+    /** Ellenőrzi az új mappa nevét; hibánál magyar üzenetet, különben null-t ad. */
+    private fun validateFolderName(name: String): String? = when {
+        name.isEmpty() -> "Adj meg egy nevet a mappának."
+        name == "." || name == ".." -> "Ez a név nem használható."
+        name.startsWith(".") -> "A mappanév nem kezdődhet ponttal."
+        name.any { it == '/' || it == '\\' || it == '\u0000' } -> "A név nem tartalmazhat / vagy \\ jelet."
+        name.length > MAX_NAME_LENGTH -> "A név legfeljebb $MAX_NAME_LENGTH karakter lehet."
+        else -> null
+    }
+
+    /** Megerősítő kérdés, majd a mappa törlése a teljes tartalmával. */
+    private fun confirmDelete(dir: File) {
+        val count = countChildren(dir)
+        val message = buildString {
+            append("Biztosan törlöd a(z) „${dir.name}” mappát?")
+            if (count > 0) {
+                append("\n\nA mappában lévő összes fájl és alkönyvtár is törlődik.")
+            }
+            if (dir.absolutePath == LinkService.sharedDir(this@FolderPickerActivity)) {
+                append("\n\nEz a most megosztott mappa – törlés után az alapértelmezett mappa lesz megosztva.")
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Mappa törlése")
+            .setMessage(message)
+            .setPositiveButton("Törlés") { _, _ -> deleteFolder(dir) }
+            .setNegativeButton("Mégse", null)
+            .show()
+    }
+
+    private fun deleteFolder(dir: File) {
+        val ok = try {
+            dir.deleteRecursively()
+        } catch (e: SecurityException) {
+            false
+        }
+        if (ok || !dir.exists()) {
+            refresh()
+            Toast.makeText(this, "Mappa törölve: ${dir.name}", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(
+                this,
+                "Nem sikerült törölni a mappát (nincs írási engedély, vagy néhány fájl védett).",
+                Toast.LENGTH_LONG,
+            ).show()
+            refresh()
+        }
+    }
+
+    /** Összes fájl és mappa száma a fa alatt (megerősítő üzenethez; hibánál 0). */
+    private fun countChildren(dir: File): Int =
+        try {
+            dir.walkTopDown().count { it != dir }
+        } catch (e: SecurityException) {
+            0
+        }
 
     private fun notice(text: String): TextView =
         label(text, 14f, COLOR_MUTED).apply {
@@ -352,6 +489,7 @@ class FolderPickerActivity : Activity() {
         /** A kiválasztott mappa abszolút útvonala az eredményben. */
         const val EXTRA_RESULT_PATH = "result_path"
         private const val REQUEST_READ = 1
+        private const val MAX_NAME_LENGTH = 100
 
         private val COLOR_BG = Color.parseColor("#0F1117")
         private val COLOR_CARD = Color.parseColor("#1F2330")
@@ -364,5 +502,7 @@ class FolderPickerActivity : Activity() {
         private val COLOR_TEXT = Color.parseColor("#E8ECF4")
         private val COLOR_MUTED = Color.parseColor("#949DB0")
         private val COLOR_WHITE = Color.parseColor("#FFFFFF")
+        private val COLOR_DANGER = Color.parseColor("#FF7A7A")
+        private val COLOR_DANGER_BG = Color.parseColor("#4A2026")
     }
 }
