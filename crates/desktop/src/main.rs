@@ -12,6 +12,13 @@
 //!
 //! Indítás: `cargo run -p mvp-link-desktop` (vagy a kiadott `mvp-link-desktop`
 //! futtatható fájl). Környezeti változóval naplózás: `RUST_LOG=debug`.
+//!
+//! Windowson a release build grafikus (GUI) alrendszerű, hogy dupla kattintásra
+//! ne nyíljon konzolablak; a fejlesztői (debug) build megtartja a konzolt, ahol
+//! a naplók (`RUST_LOG`) látszanak.
+
+// Csak release módban: ne nyíljon parancssor-ablak a GUI mellett.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod client;
 mod discovery;
