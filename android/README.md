@@ -23,9 +23,10 @@ android/
         ├── AndroidManifest.xml
         ├── res/values/strings.xml
         └── java/com/mvp_link/
-            ├── MainActivity.kt     – főképernyő (állapot, kód, cím, beállítások)
-            ├── LinkService.kt      – előtér-szolgáltatás, ami a szervert életben tartja
-            └── NativeBridge.kt     – a Rust C ABI/JNI burkolója (JSON ↔ adatosztályok)
+            ├── MainActivity.kt       – főképernyő (állapot, kód, cím, beállítások)
+            ├── FolderPickerActivity.kt – mappaválasztó a megosztott mappához
+            ├── LinkService.kt        – előtér-szolgáltatás, ami a szervert életben tartja
+            └── NativeBridge.kt       – a Rust C ABI/JNI burkolója (JSON ↔ adatosztályok)
 ```
 
 A natív könyvtár helye a csomagban:
@@ -216,13 +217,31 @@ hívást az objektum inicializálásakor végzi.
   értesítést (kód + hátralévő idő + cím), és `WifiManager.MulticastLock`-ot tart,
   hogy a Wi-Fi-n érkező mDNS csomagokra a telefon válaszolni tudjon. Ha a
   szolgáltatást a rendszer leállítja, a `onDestroy` leállítja a szervert is.
-* **Megosztott mappa:** alapértelmezés szerint
-  `Android/data/com.mvp_link/files/MVP-Link` (az app saját külső fájlmappája,
-  nem kér tárolási engedélyt). A felület kiírja a teljes útvonalat. A Rust
-  szerver valódi könyvtár-útvonalat vár, ezért a héj nem SAF-fát használ; a
-  mappába fájlokat a rendszer fájlböngészőjével vagy USB-n (MTP) lehet tenni.
-  A szerver semmit nem ér el ezen a mappán kívül (a `..`, abszolút utak és
-  szimbolikus linkek kizárva).
+* **Megosztott mappa:** a beállításokban a „Mappa kiválasztása…” gomb nyitja a
+  [`FolderPickerActivity`]t, ahol a telefon valódi mappái között lehet
+  navigálni (↑ Fel, Belső tárhely, App mappája, Alapértelmezett, illetve az
+  alkönyvtárak listája), és az „Ez a mappa kiválasztása” gombbal lehet
+  kijelölni, melyik mappa legyen a megosztott gyökér. A választás a
+  `mvp_link_prefs` SharedPreferences-ben (`shared_dir`) mentődik, és az app
+  újraindítása után is megmarad; ha a kiválasztott mappa később megszűnik, a
+  szerver és a felület automatikusan az alapértelmezett mappára esik vissza.
+  A mappaválasztó csak kikapcsolt elérhetőség mellett használható (futás közben
+  a gomb letiltott). A Rust szerver **valódi fájlrendszer-útvonalat** vár,
+  ezért a választó nem SAF-fát (`content://` URI-t) használ, hanem
+  `File.listFiles()`-szel böngészik és abszolút útvonalat ad vissza.
+  * **Android 11+ (API 30):** a belső tárhely tetszőleges mappájához a
+    „Minden fájlhoz hozzáférés” (`MANAGE_EXTERNAL_STORAGE`) engedély kell. A
+    választó tetején sárga sáv jelzi, ha ez hiányzik, és az „Engedélyezés” gomb
+    a rendszer saját engedélyező képernyőjére visz (`ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION`).
+    Engedély nélkül az app saját mappája és az alapértelmezett `MVP-Link` mappa
+    használható.
+  * **Android 8–10 (API 26–29):** a választó `READ_EXTERNAL_STORAGE` +
+    `WRITE_EXTERNAL_STORAGE` engedélyt kér; az `<application>`-ön
+    `requestLegacyExternalStorage="true"` jelzi a régi tárhelymodellt.
+  * Alapértelmezett mappa: `Android/data/com.mvp_link/files/MVP-Link` (az app
+    saját külső fájlmappája, nem kér tárolási engedélyt).
+  * A szerver semmit nem ér el a kiválasztott mappán kívül (a `..`, abszolút
+    utak és szimbolikus linkek kizárva).
 * **Port:** alapértelmezett 47123; a mezőbe `0` írva szabad portot választ a
   rendszer (az értesítésben és a felületen a tényleges port látszik).
 
@@ -235,6 +254,8 @@ hívást az objektum inicializálásakor végzi.
 | `CHANGE_WIFI_MULTICAST_STATE` | mDNS multicast fogadása (`MulticastLock`) |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | az elérhetőség életben tartása előtér-szolgáltatásként |
 | `POST_NOTIFICATIONS` | az állapotértesítés (rajta a kóddal) megjelenítése Android 13+ alatt |
+| `MANAGE_EXTERNAL_STORAGE` | a mappaválasztóval kijelölt tetszőleges belső tárhely-mappa elérése Android 11+ alatt (a rendszer beállításaiban kapcsolható be) |
+| `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="29"`) | ugyanez Android 8–10 alatt, a régi tárhelymodell szerint |
 
 Az Android 13+ `POST_NOTIFICATIONS` engedélyét az app induláskor kéri; ha a
 felhasználó elutasítja, a szerver ettől még működik, csak az értesítés nem
@@ -340,6 +361,15 @@ lejárna, a telefonon az „Új kód” gombra koppintva újat kell kérni.
   (napi több órás keret); hosszú, megszakítás nélküli használatnál érdemes
   lehet később `connectedDevice` típusra váltani a megfelelő
   előfeltétel-engedéllyel.
-* A megosztott mappa az app saját külső mappája; tetszőleges rendszerbeli mappa
-  (SAF) kiválasztása nem része ennek a héjnak, mert a beágyazott szerver valódi
-  fájlrendszer-útvonalat vár.
+* **Mappaválasztó:** x86_64 emulátoron (Android 11 / API 30) végigpróbálva:
+  a „Mappa kiválasztása…” megnyitja a választót, az „Engedélyezés” gomb a
+  rendszer „All files access” képernyőjére visz, engedélyezés után a sárga sáv
+  eltűnik, a `Documents/MVP-Share` mappa kiválasztása után a főképernyő és a
+  `mvp_link_prefs.xml` is az új útvonalat mutatja, app-újraindítás után is
+  megmarad, futó elérhetőség mellett a gomb letiltott. A kiválasztott mappában
+  lefuttatott smoke teszt (`files` fázis) zöld lett, és a szerver által
+  létrehozott `smoke-<pid>` mappa a kiválasztott mappában jelent meg. A
+  kiválasztott mappa törlése után az app az alapértelmezett `MVP-Link` mappára
+  állt vissza. Fizikai készüléken (Redmi 9C / MIUI) az `armeabi-v7a` APK
+  telepítve van, a mappaválasztó ottani kézi végigpróbálása a felhasználóra vár
+  (a MIUI az `adb shell input` koppintásokat blokkolja).

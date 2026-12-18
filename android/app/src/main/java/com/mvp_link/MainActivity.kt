@@ -2,6 +2,7 @@ package com.mvp_link
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -49,8 +50,11 @@ class MainActivity : Activity() {
     private lateinit var disconnectButton: Button
     private lateinit var nameInput: EditText
     private lateinit var portInput: EditText
+    private lateinit var sharedDirView: TextView
+    private lateinit var pickFolderButton: Button
 
-    private val sharedDir: String by lazy { LinkService.defaultSharedDir(this) }
+    /** A jelenleg kiválasztott megosztott mappa (a mappaválasztó frissíti). */
+    private var sharedDir: String = ""
 
     private val poller = object : Runnable {
         override fun run() {
@@ -62,8 +66,20 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        sharedDir = LinkService.sharedDir(this)
         setContentView(buildContent())
         requestNotificationPermissionIfNeeded()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_PICK_FOLDER && resultCode == RESULT_OK) {
+            val path = data?.getStringExtra(FolderPickerActivity.EXTRA_RESULT_PATH) ?: return
+            sharedDir = path
+            LinkService.setSharedDir(this, path)
+            sharedDirView.text = path
+        }
     }
 
     override fun onResume() {
@@ -183,17 +199,20 @@ class MainActivity : Activity() {
         settingsCard.addView(portInput, matchWidth())
         settingsCard.addView(vSpace(8))
         settingsCard.addView(label("Megosztott mappa", 12.5f, COLOR_MUTED))
-        settingsCard.addView(
-            label(sharedDir, 13f, COLOR_TEXT).apply {
-                typeface = Typeface.MONOSPACE
-                setTextIsSelectable(true)
-                setPadding(0, dp(2), 0, dp(4))
-            },
-        )
+        sharedDirView = label(sharedDir, 13f, COLOR_TEXT).apply {
+            typeface = Typeface.MONOSPACE
+            setTextIsSelectable(true)
+            setPadding(0, dp(2), 0, dp(4))
+        }
+        settingsCard.addView(sharedDirView, matchWidth())
+        pickFolderButton = button("Mappa kiválasztása…", COLOR_CARD_HOVER, COLOR_TEXT) { pickFolder() }
+        settingsCard.addView(pickFolderButton, matchWidth())
+        settingsCard.addView(vSpace(6))
         settingsCard.addView(
             label(
                 "Ez a mappa érhető el a párosított kliens számára, a szerver semmit nem ér el rajta kívül. " +
-                    "A beállítások kikapcsolt elérhetőség mellett szerkeszthetők.",
+                    "A kiválasztás a „Mappa kiválasztása…” gombbal történik; a beállítások kikapcsolt " +
+                    "elérhetőség mellett szerkeszthetők.",
                 12f,
                 COLOR_MUTED,
             ),
@@ -241,6 +260,15 @@ class MainActivity : Activity() {
         LinkService.lastStartError = null
         LinkService.start(this, sharedDir, name, port)
         // A natív indítás az előtér-szolgáltatásban fut le; a poller hamarosan frissít.
+    }
+
+    /** Megnyitja a mappaválasztót a jelenlegi megosztott mappáról indulva. */
+    private fun pickFolder() {
+        if (NativeBridge.getStatus().running) return
+        val intent = Intent(this, FolderPickerActivity::class.java)
+            .putExtra(FolderPickerActivity.EXTRA_START_DIR, sharedDir)
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_PICK_FOLDER)
     }
 
     // --- Állapot megjelenítése -----------------------------------------------
@@ -302,6 +330,8 @@ class MainActivity : Activity() {
         nameInput.alpha = if (running) 0.55f else 1f
         portInput.isEnabled = !running
         portInput.alpha = if (running) 0.55f else 1f
+        pickFolderButton.isEnabled = !running
+        pickFolderButton.alpha = if (running) 0.55f else 1f
 
         val error = if (running) null else LinkService.lastStartError
         if (error != null) {
@@ -378,6 +408,7 @@ class MainActivity : Activity() {
     companion object {
         private const val POLL_MS = 500L
         private const val REQUEST_NOTIFICATIONS = 1
+        private const val REQUEST_PICK_FOLDER = 2
 
         private val COLOR_BG = Color.parseColor("#0F1117")
         private val COLOR_CARD = Color.parseColor("#1F2330")

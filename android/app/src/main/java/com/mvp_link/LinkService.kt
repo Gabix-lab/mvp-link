@@ -85,7 +85,7 @@ class LinkService : Service() {
     }
 
     private fun handleStart(intent: Intent) {
-        val sharedDir = intent.getStringExtra(EXTRA_SHARED_DIR) ?: defaultSharedDir(this)
+        val sharedDir = intent.getStringExtra(EXTRA_SHARED_DIR) ?: sharedDir(this)
         val deviceName = intent.getStringExtra(EXTRA_DEVICE_NAME) ?: defaultDeviceName()
         val port = intent.getIntExtra(EXTRA_PORT, NativeBridge.DEFAULT_PORT)
 
@@ -193,6 +193,8 @@ class LinkService : Service() {
         private const val NOTIFICATION_ID = 4712
         private const val TICK_MS = 1000L
         private const val MULTICAST_LOCK_TAG = "mvp_link_mdns"
+        private const val PREFS_NAME = "mvp_link_prefs"
+        private const val PREF_SHARED_DIR = "shared_dir"
 
         const val ACTION_START = "com.mvp_link.action.START"
         const val ACTION_STOP = "com.mvp_link.action.STOP"
@@ -219,6 +221,31 @@ class LinkService : Service() {
                 dir.mkdirs()
             }
             return dir.absolutePath
+        }
+
+        /**
+         * A ténylegesen megosztott mappa: a felhasználó által a mappaválasztóval
+         * kiválasztott útvonal (elmentve), ha az még létező mappa; különben az
+         * alapértelmezett `MVP-Link` mappa.
+         */
+        @JvmStatic
+        fun sharedDir(context: Context): String {
+            val saved = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(PREF_SHARED_DIR, null)
+            if (!saved.isNullOrBlank()) {
+                val dir = File(saved)
+                if (dir.isDirectory) return dir.absolutePath
+            }
+            return defaultSharedDir(context)
+        }
+
+        /** Elmenti a mappaválasztóval kiválasztott megosztott mappát. */
+        @JvmStatic
+        fun setSharedDir(context: Context, path: String) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(PREF_SHARED_DIR, path)
+                .apply()
         }
 
         /** Alapértelmezett eszköznév: „<készülék neve> – MVP Link”. */
