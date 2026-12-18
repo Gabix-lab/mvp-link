@@ -21,7 +21,11 @@ android/
     ├── build.gradle.kts
     └── src/main/
         ├── AndroidManifest.xml
-        ├── res/values/strings.xml
+        ├── res/
+        │   ├── values/strings.xml, values/ic_launcher_background.xml
+        │   ├── drawable/ic_launcher_foreground.xml, ic_stat_link.xml
+        │   ├── mipmap-anydpi-v26/ic_launcher.xml, ic_launcher_round.xml (adaptív ikon)
+        │   └── mipmap-{m,h,xh,xxh,xxxh}dpi/ic_launcher.png (PNG-fallback)
         └── java/com/mvp_link/
             ├── MainActivity.kt       – főképernyő (állapot, kód, cím, beállítások)
             ├── FolderPickerActivity.kt – mappaválasztó a megosztott mappához
@@ -115,6 +119,19 @@ cd android
 .\gradlew.bat --no-daemon assembleDebug
 # eredmény: app\build\outputs\apk\debug\app-debug.apk
 ```
+
+### Ikon
+
+Az app saját ikont használ (a manifest `android:icon` / `android:roundIcon`
+bejegyzése): kék (#2D60B8) háttér, rajta fehér, ellentétes irányú nyílpár
+(feltöltés/letöltés). Android 8+ alatt adaptív ikon
+(`mipmap-anydpi-v26/ic_launcher.xml`, vektoros előtérrel és `monochrome`
+réteggel az Android 13-as témázott ikonokhoz), emellett minden sűrűséghez van
+PNG-fallback (`mipmap-*/ic_launcher.png`, ugyanazzal a rajzzal generálva). Az
+értesítés kis ikonja szintén saját, monokróm vektor (`drawable/ic_stat_link.xml`)
+a korábbi `android.R.drawable.stat_sys_upload` helyett. Ugyanezt a 192 px-es
+PNG-t ágyazza be az asztali kliens (`crates/desktop/src/main.rs`) az ablak- és
+tálcaikonhoz.
 
 A `local.properties` (`sdk.dir=…`) gépenkénti adat; ha nincs, Android Studio
 generálja. A rögzített verziók: **Gradle 8.6, AGP 8.4.2, Kotlin 1.9.24,

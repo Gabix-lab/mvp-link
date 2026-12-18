@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Az MVP Link ikon előtere: két ellentétes irányú nyíl (feltöltés / letöltés)
+  a 108x108-as adaptív vásznon, a biztonsági zónán (középső 66x66) belül.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Felső nyíl jobbra (feltöltés / küldés). -->
+    <path
+        android:pathData="M37,43 L69,43"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M60,34 L69,43 L60,52"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Alsó nyíl balra (letöltés / fogadás). -->
+    <path
+        android:pathData="M71,65 L39,65"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M48,56 L39,65 L48,74"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

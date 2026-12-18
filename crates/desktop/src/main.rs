@@ -16,6 +16,10 @@
 //! Windowson a release build grafikus (GUI) alrendszerű, hogy dupla kattintásra
 //! ne nyíljon konzolablak; a fejlesztői (debug) build megtartja a konzolt, ahol
 //! a naplók (`RUST_LOG`) látszanak.
+//!
+//! Az ablak ikonja az Android launcher ikonnal közös PNG
+//! (`android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png`), amelyet a
+//! binárisba ágyazunk.
 
 // Csak release módban: ne nyíljon parancssor-ablak a GUI mellett.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -35,9 +39,17 @@ fn main() -> anyhow::Result<()> {
         .with_target(false)
         .try_init();
 
+    // Az ablak- és tálcaikon ugyanaz a kép, mint az Android launcher ikon
+    // (kék négyzet fehér csere-nyilakkal); a PNG-t a repóból ágyazzuk be.
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!(
+        "../../../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+    ))
+    .context("az MVP Link ikon betöltése sikertelen")?;
+
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title("MVP Link")
+            .with_icon(std::sync::Arc::new(icon))
             .with_inner_size([1000.0, 700.0])
             .with_min_inner_size([760.0, 540.0]),
         centered: true,
